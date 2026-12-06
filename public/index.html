@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prospecção Maps — Motor Local de Leads</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand">
+          <span class="brand-kicker">MOTOR LOCAL · SQLITE + PLAYWRIGHT</span>
+          <h1>Prospecção Google Maps</h1>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn btn-secondary" id="btnExportLatest" href="/api/export/latest-csv" download>
+            CSV Última Rodada
+          </a>
+          <button class="btn btn-secondary" id="btnExportFiltered" type="button">
+            Exportar Filtrados (CSV)
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-layout">
+      <!-- KPI Strip -->
+      <section class="kpi-grid" aria-label="Resumo do banco de dados">
+        <article class="kpi-card">
+          <span class="kpi-label">Total no Banco</span>
+          <strong class="kpi-value mono" id="kpiTotal">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Novos (Prontos)</span>
+          <strong class="kpi-value mono accent" id="kpiNovos">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Contatados</span>
+          <strong class="kpi-value mono" id="kpiContatados">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Respondeu / Fechado</span>
+          <strong class="kpi-value mono success" id="kpiQualificados">0</strong>
+        </article>
+      </section>
+
+      <!-- Configuration & Extraction Panel -->
+      <section class="panel" id="configPanel">
+        <div class="panel-header">
+          <div>
+            <span class="section-kicker">01 · CONFIGURAÇÃO &amp; EXTRAÇÃO</span>
+            <h2>Parâmetros de Busca e Filtros</h2>
+          </div>
+          <div class="panel-header-actions">
+            <span class="save-indicator mono" id="saveIndicator" aria-live="polite"></span>
+            <button class="btn btn-secondary" id="btnSaveConfig" type="button">
+              Salvar Configuração
+            </button>
+            <button class="btn btn-primary" id="btnStartExtract" type="button">
+              Iniciar Extração Agora
+            </button>
+            <button class="btn btn-danger hidden" id="btnStopExtract" type="button">
+              Parar Extração
+            </button>
+          </div>
+        </div>
+
+        <div class="config-grid">
+          <!-- Column 1: Location, numeric filters & terms -->
+          <div class="config-col">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="inputLocalizacao">Localização (Cidade / Estado / Bairro)</label>
+                <input
+                  id="inputLocalizacao"
+                  type="text"
+                  placeholder="Ex: São Paulo, SP"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="field">
+                <label for="inputAlvoNovos">Alvo de Novos Leads</label>
+                <input id="inputAlvoNovos" type="number" min="1" max="500" value="30" class="mono" />
+              </div>
+            </div>
+
+            <div class="form-row-3">
+              <div class="field">
+                <label for="inputMinAval">Mín. Avaliações</label>
+                <input id="inputMinAval" type="number" min="0" max="10000" value="20" class="mono" />
+              </div>
+              <div class="field">
+                <label for="inputMaxAval">Máx. Avaliações (0 = livre)</label>
+                <input id="inputMaxAval" type="number" min="0" max="100000" value="0" class="mono" />
+              </div>
+              <div class="field checkbox-field">
+                <label class="checkbox-label" for="inputApenasSemSite">
+                  <input id="inputApenasSemSite" type="checkbox" checked />
+                  <span>Apenas sem site próprio</span>
+                </label>
+                <small class="hint">Aceita sem site ou apenas Instagram, Facebook, Linktree e wa.me.</small>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label>Termos de Busca &amp; Slug de Demo</label>
+                <span class="hint mono">/demo/[slug]?empresa=...</span>
+              </div>
+              <div class="terms-list" id="termsList"></div>
+              <div class="add-term-row">
+                <input
+                  id="newTermInput"
+                  type="text"
+                  placeholder="Novo termo (ex: estética automotiva)"
+                  autocomplete="off"
+                />
+                <select id="newTermSlug" aria-label="Slug da demo para o novo termo">
+                  <option value="oficina">oficina</option>
+                  <option value="ar-condicionado">ar-condicionado</option>
+                  <option value="clinica">clinica</option>
+                  <option value="petshop">petshop</option>
+                  <option value="advocacia">advocacia</option>
+                  <option value="psicopedagoga">psicopedagoga</option>
+                </select>
+                <button class="btn btn-secondary btn-sm" id="btnAddTerm" type="button">
+                  + Adicionar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 2: WhatsApp Template & Live Extraction Telemetry -->
+          <div class="config-col">
+            <div class="field">
+              <div class="field-label-row">
+                <label for="inputTemplate">Template da Mensagem de WhatsApp</label>
+                <div class="var-chips">
+                  <button type="button" class="chip-btn mono" data-var="{nome}">{nome}</button>
+                  <button type="button" class="chip-btn mono" data-var="{slug}">{slug}</button>
+                  <button type="button" class="chip-btn mono" data-var="{nome_limpo}">{nome_limpo}</button>
+                </div>
+              </div>
+              <textarea id="inputTemplate" rows="5"></textarea>
+              <div class="template-preview" id="templatePreview"></div>
+            </div>
+
+            <div class="live-box" id="liveBox">
+              <div class="live-header">
+                <div class="live-title-group">
+                  <span class="status-dot" id="liveDot"></span>
+                  <strong id="liveStatusText">Pronto para iniciar</strong>
+                </div>
+                <span class="mono live-progress-text" id="liveProgressText">0 / 30 novos</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="liveProgressFill" style="width: 0%"></div>
+              </div>
+              <div class="live-metrics mono">
+                <div><span>Analisados</span><strong id="mAnalisados">0</strong></div>
+                <div><span>Duplicados</span><strong id="mDuplicados">0</strong></div>
+                <div><span>Desc. Site</span><strong id="mDescSite">0</strong></div>
+                <div><span>Desc. Tel</span><strong id="mDescTel">0</strong></div>
+                <div><span>Desc. Aval</span><strong id="mDescAval">0</strong></div>
+              </div>
+              <div class="live-log mono" id="liveLog" aria-live="polite">
+                <div class="log-entry muted">Aguardando comando de extração...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fast Leads Table Section -->
+      <section class="panel" id="leadsPanel">
+        <div class="panel-header">
+          <div>
+            <span class="section-kicker">02 · BASE INDEXADA DE LEADS</span>
+            <h2>Leads Qualificados (<span class="mono" id="filteredCount">0</span>)</h2>
+          </div>
+          <div class="table-controls">
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Buscar nome, bairro, termo ou telefone..."
+              autocomplete="off"
+              aria-label="Buscar leads"
+            />
+            <select id="nichoFilter" aria-label="Filtrar por nicho">
+              <option value="">Todos os nichos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="status-pills" id="statusPills" role="tablist" aria-label="Filtrar por status"></div>
+
+        <div class="table-wrap">
+          <table class="leads-table">
+            <thead>
+              <tr>
+                <th>Empresa / Local</th>
+                <th>Avaliações</th>
+                <th>Nicho / Demo</th>
+                <th>WhatsApp (Celular)</th>
+                <th>Status</th>
+                <th class="col-action">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="leadsTbody">
+              <tr>
+                <td colspan="6" class="empty-cell">Carregando leads...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer">
+          <span class="mono muted" id="paginationInfo">Mostrando 0 de 0</span>
+          <div class="pagination-btns">
+            <button class="btn btn-secondary btn-sm" id="btnPrevPage" type="button" disabled>
+              Anterior
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btnNextPage" type="button" disabled>
+              Próxima
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

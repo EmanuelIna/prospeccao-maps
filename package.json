@@ -1,0 +1,20 @@
+{
+  "name": "prospeccao-maps",
+  "version": "1.0.0",
+  "description": "Prospecção e extração local de leads qualificados do Google Maps com SQLite indexado e interface Impeccable Design",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "extract": "node src/cli-extract.js",
+    "verify": "node scripts/self-test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.6.2",
+    "express": "^5.1.0",
+    "playwright": "^1.65.2"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.local
+
+# Dados locais de prospecção (nunca versionar em repositório público)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.csv
+leads_novos.csv
