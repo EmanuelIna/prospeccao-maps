@@ -117,6 +117,16 @@ export function saveConfig(nextConfig) {
     max_avaliacoes: Math.max(0, Number(nextConfig.max_avaliacoes ?? current.max_avaliacoes) || 0),
     apenas_sem_site:
       typeof nextConfig.apenas_sem_site === 'boolean' ? nextConfig.apenas_sem_site : current.apenas_sem_site,
+    git_sync_repo_url:
+      typeof nextConfig.git_sync_repo_url === 'string'
+        ? nextConfig.git_sync_repo_url.trim()
+        : current.git_sync_repo_url || '',
+    git_sync_branch:
+      typeof nextConfig.git_sync_branch === 'string' && nextConfig.git_sync_branch.trim()
+        ? nextConfig.git_sync_branch.trim().replace(/[^a-zA-Z0-9._/-]/g, '')
+        : current.git_sync_branch || 'main',
+    git_sync_auto:
+      typeof nextConfig.git_sync_auto === 'boolean' ? nextConfig.git_sync_auto : Boolean(current.git_sync_auto),
     template_whatsapp:
       typeof nextConfig.template_whatsapp === 'string' && nextConfig.template_whatsapp.trim()
         ? nextConfig.template_whatsapp.trim()

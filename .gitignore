@@ -10,3 +10,4 @@ node_modules/
 *.sqlite3
 *.csv
 leads_novos.csv
+.leads-backup/

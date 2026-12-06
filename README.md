@@ -20,6 +20,7 @@ Aplicação local em **Node.js + SQLite (`better-sqlite3`) + Playwright** para p
   - Telemetria em tempo real via Server-Sent Events (SSE)
   - Busca instantânea com debounce, filtros por status/nicho e botão 1-clique para abrir WhatsApp (marcando o lead como `Contatado` com data/hora)
   - Exportação de `leads_novos.csv` (última rodada) e CSV filtrado (UTF-8 com BOM, separador `;`, pronto para Excel)
+  - **Backup opcional no seu próprio repositório Git privado (ou fork privado)**: informe a URL do seu repositório na interface para salvar `leads.db` e `leads_novos.csv` de forma isolada (`.leads-backup/`, ignorado pelo `.gitignore`), sem nunca enviar dados para o repositório público do código.
 
 ## Pré-requisitos
 
@@ -64,6 +65,7 @@ prospeccao-maps/
 ├── src/
 │   ├── db.js            # SQLite (WAL), índices, queries e exportação CSV
 │   ├── extractor.js     # Motor Playwright com deduplicação e filtros
+│   ├── git-sync.js      # Backup opcional de leads.db/CSV para o repo privado do usuário
 │   ├── server.js        # API REST + SSE + servidor estático (Express)
 │   ├── utils.js         # Normalização, validação BR e geração de links
 │   └── cli-extract.js   # Execução direta via linha de comando

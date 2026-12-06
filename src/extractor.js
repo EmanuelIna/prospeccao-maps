@@ -6,6 +6,7 @@ import {
   leadExists,
   placeExists,
 } from './db.js';
+import { syncLeadsToGit } from './git-sync.js';
 import {
   buildDemoUrl,
   buildWhatsappUrl,
@@ -462,6 +463,14 @@ export async function runExtraction({
       `Extração finalizada (${stats.status}): ${stats.novos_salvos} novos leads salvos | ${stats.analisados} analisados | ${stats.duplicados} duplicados ignorados. CSV exportado: ${csvResult.count} registros.`,
       stats.novos_salvos >= alvo ? 'success' : 'warn'
     );
+
+    if (stats.novos_salvos > 0 && config.git_sync_auto && config.git_sync_repo_url) {
+      log('Sincronizando backup (leads.db e leads_novos.csv) com seu repositório Git...');
+      const gitResult = await syncLeadsToGit({
+        reason: `+${stats.novos_salvos} novos em ${localizacao}`,
+      });
+      log(gitResult.message, gitResult.ok ? 'success' : 'warn');
+    }
 
     onEvent({ type: 'done', stats: { ...stats }, csv: csvResult });
     return { stats, csv: csvResult };

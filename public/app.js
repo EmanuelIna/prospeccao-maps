@@ -22,6 +22,9 @@ const el = {
   inputMinAval: document.getElementById('inputMinAval'),
   inputMaxAval: document.getElementById('inputMaxAval'),
   inputApenasSemSite: document.getElementById('inputApenasSemSite'),
+  inputGitRepoUrl: document.getElementById('inputGitRepoUrl'),
+  inputGitBranch: document.getElementById('inputGitBranch'),
+  inputGitAutoSync: document.getElementById('inputGitAutoSync'),
   inputTemplate: document.getElementById('inputTemplate'),
   templatePreview: document.getElementById('templatePreview'),
   termsList: document.getElementById('termsList'),
@@ -32,6 +35,8 @@ const el = {
   btnStartExtract: document.getElementById('btnStartExtract'),
   btnStopExtract: document.getElementById('btnStopExtract'),
   btnExportFiltered: document.getElementById('btnExportFiltered'),
+  btnGitSync: document.getElementById('btnGitSync'),
+  gitSyncStatus: document.getElementById('gitSyncStatus'),
   saveIndicator: document.getElementById('saveIndicator'),
   liveDot: document.getElementById('liveDot'),
   liveStatusText: document.getElementById('liveStatusText'),
@@ -154,6 +159,9 @@ function collectConfigFromForm() {
     min_avaliacoes: Math.max(0, Number(el.inputMinAval.value) || 0),
     max_avaliacoes: Math.max(0, Number(el.inputMaxAval.value) || 0),
     apenas_sem_site: el.inputApenasSemSite.checked,
+    git_sync_repo_url: el.inputGitRepoUrl.value.trim(),
+    git_sync_branch: el.inputGitBranch.value.trim() || 'main',
+    git_sync_auto: el.inputGitAutoSync.checked,
     template_whatsapp: el.inputTemplate.value.trim(),
     termos: (state.config?.termos || []).filter((t) => t.termo && t.termo.trim()),
   };
@@ -167,6 +175,9 @@ async function loadConfig() {
   el.inputMinAval.value = state.config.min_avaliacoes ?? 20;
   el.inputMaxAval.value = state.config.max_avaliacoes ?? 0;
   el.inputApenasSemSite.checked = Boolean(state.config.apenas_sem_site);
+  el.inputGitRepoUrl.value = state.config.git_sync_repo_url || '';
+  el.inputGitBranch.value = state.config.git_sync_branch || 'main';
+  el.inputGitAutoSync.checked = Boolean(state.config.git_sync_auto);
   el.inputTemplate.value = state.config.template_whatsapp || '';
   renderTerms();
   renderTemplatePreview();
@@ -501,6 +512,40 @@ el.btnExportFiltered.addEventListener('click', () => {
     nicho: state.filterNicho,
   });
   window.location.href = `/api/export/csv?${params.toString()}`;
+});
+
+el.btnGitSync.addEventListener('click', async () => {
+  const repoUrl = el.inputGitRepoUrl.value.trim();
+  const branch = el.inputGitBranch.value.trim() || 'main';
+
+  if (!repoUrl) {
+    el.gitSyncStatus.textContent = 'Informe a URL do seu repositório privado nas configurações.';
+    el.gitSyncStatus.style.color = 'var(--accent)';
+    el.inputGitRepoUrl.focus();
+    return;
+  }
+
+  el.btnGitSync.disabled = true;
+  el.btnGitSync.textContent = 'Sincronizando...';
+  el.gitSyncStatus.textContent = '';
+  try {
+    // Persist current repo URL/branch before syncing
+    await saveConfig();
+    const res = await fetch('/api/git/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repoUrl, branch }),
+    });
+    const data = await res.json();
+    el.gitSyncStatus.textContent = data.message || (res.ok ? 'Backup sincronizado ✓' : 'Erro ao sincronizar');
+    el.gitSyncStatus.style.color = res.ok ? 'var(--success)' : 'var(--accent)';
+  } catch {
+    el.gitSyncStatus.textContent = 'Erro de conexão com o servidor.';
+    el.gitSyncStatus.style.color = 'var(--accent)';
+  } finally {
+    el.btnGitSync.disabled = false;
+    el.btnGitSync.textContent = 'Sincronizar Backup Git';
+  }
 });
 
 // 150ms debounced instant search

@@ -41,6 +41,9 @@ export const DEFAULT_CONFIG = {
   min_avaliacoes: 20,
   max_avaliacoes: 0,
   apenas_sem_site: true,
+  git_sync_repo_url: '',
+  git_sync_branch: 'main',
+  git_sync_auto: false,
   template_whatsapp:
     `Olá, tudo bem? Vi a {nome} no Google Maps e notei que vocês têm ótimas avaliações, mas ainda não têm um site próprio profissional. Montei uma demonstração exclusiva de como ficaria a página de vocês: ${DEMO_BASE_URL}/demo/{slug}?empresa={nome_limpo} — posso te mostrar como funciona?`,
 };

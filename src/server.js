@@ -12,6 +12,7 @@ import {
   updateLeadStatus,
 } from './db.js';
 import { runExtraction } from './extractor.js';
+import { syncLeadsToGit } from './git-sync.js';
 import { VALID_SLUGS, VALID_STATUSES, leadsToCsv } from './utils.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -231,6 +232,25 @@ app.post('/api/extract/start', (req, res) => {
       extractionState.running = false;
       currentAbortController = null;
     });
+});
+
+app.post('/api/git/sync', async (req, res) => {
+  const { repoUrl, branch } = req.body || {};
+  const result = await syncLeadsToGit({
+    reason: 'manual',
+    repoUrl,
+    branch,
+  });
+  if (result.busy) {
+    return res.status(409).json(result);
+  }
+  if (result.needsConfig) {
+    return res.status(400).json(result);
+  }
+  if (!result.ok) {
+    return res.status(500).json(result);
+  }
+  res.json(result);
 });
 
 app.post('/api/extract/stop', (_req, res) => {
